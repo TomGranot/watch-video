@@ -17,7 +17,9 @@ Use a coarse-to-fine pass. Literal frame-by-frame review produces 18,000 frames 
 | `overview` | Understand structure and locate events | About 48 uniform frames plus scene-change frames |
 | `detailed` | Inspect a short video or selected chapter | Up to 240 uniform frames plus scene changes |
 | `dense` | Resolve motion or timing inside a window | 4 fps unless overridden |
-| `every-frame` | Forensic review of a short window | Source frame rate, capped at 600 frames |
+| `every-frame` | Forensic review of a short window | FFmpeg sampling at the reported source rate, capped at 600 frames |
+
+`every-frame` is a density preset, not literal source-frame enumeration. FFmpeg’s `fps` filter can duplicate or drop samples for variable-frame-rate material.
 
 Use `overview` across the whole video. Densify around:
 
@@ -32,7 +34,7 @@ Use `overview` across the whole video. Densify around:
 Keep these categories distinct:
 
 - `observed`: directly visible in one or more indexed frames.
-- `spoken`: stated in creator-provided captions, automatic captions, or a supplied transcript.
+- `spoken`: stated in manual platform captions, automatic captions, or a supplied transcript.
 - `inferred`: follows from evidence but is not directly visible or spoken.
 
 Use these support states:
@@ -87,11 +89,11 @@ When the user asks several unrelated questions, process each as a focused eviden
 
 ## Failure handling
 
-- **No platform captions:** continue with visual evidence and say that spoken content remains unverified. Ask before using paid transcription.
+- **No platform captions:** continue with visual evidence and say that spoken content remains unavailable. Do not generate a transcript.
 - **Automatic captions only:** label them as automatic and verify names, numbers, and technical terms against the screen when possible.
 - **Silent or audio-only source:** state which modality is missing. Do not invent the absent channel.
 - **Variable frame rate:** trust extracted timestamps from the manifest, not a frame-number calculation.
 - **Corrupt or unsupported media:** report the failing command and preserve the source.
-- **Authenticated source:** ask the user to provide an authorized local copy or approve browser-cookie use. Never work around access controls.
+- **Authenticated source:** ask the user to provide an authorized local copy. Never load cookies, sign in, automate a browser, or work around access controls.
 - **Small text:** rerun the selected window with a larger `--width` and fewer frames per sheet.
 - **Conflicting evidence:** inspect a denser window, report both sources, and retain `conflicted` if the discrepancy remains.

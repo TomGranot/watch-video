@@ -2,8 +2,8 @@
 """Resolve a local video or public platform URL and retrieve platform captions.
 
 For URLs, yt-dlp supplies metadata, captions, and the analysis copy of the video.
-Creator-provided captions take precedence over automatic captions. No paid ASR
-service runs when captions are absent.
+Manual platform captions take precedence over automatic captions. The URL path
+does not use browser cookies, sign-in, paid ASR, or access-control workarounds.
 """
 
 from __future__ import annotations
@@ -29,10 +29,20 @@ def is_url(value: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
-def require_tools(*names: str) -> None:
-    missing = [name for name in names if shutil.which(name) is None]
-    if missing:
-        sys.exit(f"missing required tools: {', '.join(missing)}")
+def resolve_tool(name: str) -> str | None:
+    discovered = shutil.which(name)
+    if discovered:
+        return discovered
+    executable_name = f"{name}.exe" if sys.platform == "win32" else name
+    sibling = Path(sys.executable).resolve().parent / executable_name
+    return str(sibling) if sibling.is_file() else None
+
+
+def require_tool(name: str) -> str:
+    resolved = resolve_tool(name)
+    if resolved is None:
+        sys.exit(f"missing required tool: {name}")
+    return resolved
 
 
 def run(command: list[str], capture: bool = False) -> subprocess.CompletedProcess[str]:
@@ -48,7 +58,7 @@ def run(command: list[str], capture: bool = False) -> subprocess.CompletedProces
 def probe_video(video: Path) -> dict[str, Any]:
     result = run(
         [
-            "ffprobe",
+            require_tool("ffprobe"),
             "-v",
             "error",
             "-show_format",
@@ -99,10 +109,6 @@ def choose_caption_track(metadata: dict[str, Any], requested: str | None) -> tup
     return None
 
 
-def cookie_args(browser: str | None) -> list[str]:
-    return ["--cookies-from-browser", browser] if browser else []
-
-
 def find_caption(output_dir: Path) -> Path | None:
     candidates = [
         path
@@ -143,7 +149,6 @@ def local_sidecar(video: Path, language: str | None) -> Path | None:
 
 
 def acquire_local(source: str, output_dir: Path, language: str | None) -> dict[str, Any]:
-    require_tools("ffprobe")
     video = Path(source).expanduser().resolve()
     if not video.is_file():
         sys.exit(f"video not found: {video}")
@@ -178,15 +183,20 @@ def acquire_url(
     output_dir: Path,
     language: str | None,
     no_download: bool,
-    cookies_from_browser: str | None,
 ) -> dict[str, Any]:
-    require_tools("yt-dlp", "ffprobe")
-    base = ["yt-dlp", "--no-playlist", *cookie_args(cookies_from_browser)]
+    yt_dlp = require_tool("yt-dlp")
+    if not no_download:
+        require_tool("ffprobe")
+    base = [yt_dlp, "--ignore-config", "--no-playlist"]
     try:
         metadata_result = run([*base, "--dump-single-json", "--skip-download", source], capture=True)
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or "").strip()[-1200:]
-        sys.exit(f"yt-dlp could not inspect the URL:\n{detail}")
+        sys.exit(
+            "This URL is not directly accessible as public media. watch-video does not use sign-in, "
+            "cookies, paywalls, DRM bypass, or browser automation. Provide an authorized local copy instead."
+            + (f"\n\nyt-dlp detail:\n{detail}" if detail else "")
+        )
     metadata = json.loads(metadata_result.stdout)
     selected = choose_caption_track(metadata, language)
 
@@ -250,7 +260,13 @@ def acquire_url(
         try:
             run(command)
         except subprocess.CalledProcessError:
-            run([*base, "-f", "best", "-o", str(output_dir / "source.%(ext)s"), source])
+            try:
+                run([*base, "-f", "best", "-o", str(output_dir / "source.%(ext)s"), source])
+            except subprocess.CalledProcessError:
+                sys.exit(
+                    "The public URL was recognized, but its media could not be downloaded directly. "
+                    "Provide an authorized local copy; watch-video will not use authenticated access."
+                )
         video = find_video(output_dir)
         if video is None:
             sys.exit("video download finished but no supported media file was found")
@@ -283,10 +299,6 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--language", help="Preferred caption language, such as en or he")
     parser.add_argument("--no-download", action="store_true", help="For URLs, retrieve metadata and captions only")
-    parser.add_argument(
-        "--cookies-from-browser",
-        help="Use authorized browser cookies supported by yt-dlp, such as chrome or safari",
-    )
     args = parser.parse_args()
 
     output_dir = args.output_dir.expanduser().resolve()
@@ -298,7 +310,6 @@ def main() -> None:
                 output_dir,
                 args.language,
                 args.no_download,
-                args.cookies_from_browser,
             )
         else:
             payload = acquire_local(args.source, output_dir, args.language)
