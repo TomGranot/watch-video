@@ -1,6 +1,6 @@
 ---
 name: watch-video
-description: Watch and understand local video files or supported public video URLs by retrieving creator-provided or automatic platform captions, building timestamped visual contact sheets, inspecting important moments at finer frame intervals, and reporting grounded conclusions. Use when the user asks to watch, analyze, summarize, explain, review, compare, chapter, or find moments in a video. Do not use for editing, generating, grading, caption burning, uploading, publishing, or thumbnail creation.
+description: Watch and analyze local or directly downloadable public videos using platform captions and timestamped frames. Use for summaries, chapters, visual evidence, comparisons, and finding moments.
 ---
 
 # Watch Video
@@ -9,7 +9,7 @@ Build a timestamped account of what the video shows, says, and supports. Keep ob
 
 ## Requirements
 
-Require `ffmpeg`, `ffprobe`, `yt-dlp`, Python 3.10+, and Pillow. Resolve `SKILL_DIR` to the directory containing this file. If Pillow is missing, install it from `$SKILL_DIR/requirements.txt`. Do not bypass DRM, paywalls, or access controls.
+Local files require `ffmpeg`, `ffprobe`, Python 3.10+, and Pillow. Public URLs also require `yt-dlp`. Resolve `SKILL_DIR` to the directory containing this file. Run commands through `$SKILL_DIR/scripts/run.py` so they use the private `.venv` when present. If the runtime is missing and local dependency installation is allowed, run `python3 "$SKILL_DIR/scripts/setup_runtime.py"`. Never sign in, load browser cookies, bypass DRM or paywalls, or work around access controls.
 
 ## Workflow
 
@@ -17,17 +17,17 @@ Require `ffmpeg`, `ffprobe`, `yt-dlp`, Python 3.10+, and Pillow. Resolve `SKILL_
 2. Acquire the source and platform captions:
 
    ```bash
-   python "$SKILL_DIR/scripts/acquire.py" <video-path-or-url> \
+   python3 "$SKILL_DIR/scripts/run.py" acquire <video-path-or-url> \
      --output-dir <analysis-dir> [--language en]
    ```
 
-   For URLs, prefer creator-provided captions, then automatic captions. If neither exists, record `transcript unavailable`; do not start a paid transcription service without the user's approval. For local files, detect same-name `.vtt`, `.srt`, or `.json3` sidecars.
+   Local files are primary. Only accept a public URL when `yt-dlp` can inspect and download it directly without sign-in, cookies, paywalls, DRM, or browser automation. If direct retrieval fails, ask for an authorized local copy. For URLs, prefer manual platform captions, then automatic captions. If neither exists, record `transcript unavailable` and continue visually; do not generate a transcript. For local files, detect same-name `.vtt`, `.srt`, `.json`, or `.json3` sidecars.
 
 3. Read `<analysis-dir>/source.json` and `<analysis-dir>/transcript.md` when present. Treat captions as speech evidence, not visual evidence.
 4. Build a coarse visual index:
 
    ```bash
-   python "$SKILL_DIR/scripts/sample_frames.py" <video-path-from-source.json> \
+   python3 "$SKILL_DIR/scripts/run.py" sample-frames <video-path-from-source.json> \
      --output-dir <analysis-dir>/visual-overview --mode overview --scene-threshold 0.32
    ```
 
@@ -35,12 +35,12 @@ Require `ffmpeg`, `ffprobe`, `yt-dlp`, Python 3.10+, and Pillow. Resolve `SKILL_
 6. Run targeted dense passes around important or ambiguous timestamps:
 
    ```bash
-   python "$SKILL_DIR/scripts/sample_frames.py" <video> \
+   python3 "$SKILL_DIR/scripts/run.py" sample-frames <video> \
      --output-dir <analysis-dir>/window-<start> \
      --mode dense --start <seconds> --end <seconds> --fps 4
    ```
 
-   Use `--mode every-frame` only for short forensic windows. The script caps output by default. Increase the cap only when the user needs literal frame inspection.
+   Use `--mode every-frame` only for short forensic windows. It samples with FFmpeg at the reported source frame rate, so variable-frame-rate material may contain duplicated or dropped samples. The script caps output by default. Increase the cap only when the user needs the densest available inspection.
 7. Synthesize findings with timestamps. For each substantive claim, label its basis as:
    - `observed`: visible in sampled frames
    - `spoken`: present in captions or supplied transcript
@@ -49,7 +49,7 @@ Require `ffmpeg`, `ffprobe`, `yt-dlp`, Python 3.10+, and Pillow. Resolve `SKILL_
 9. For detailed work, save `report.json` using the schema in [references/analysis-protocol.md](references/analysis-protocol.md), then validate it:
 
    ```bash
-   python "$SKILL_DIR/scripts/validate_report.py" <analysis-dir>/report.json \
+   python3 "$SKILL_DIR/scripts/run.py" validate-report <analysis-dir>/report.json \
      --manifest <analysis-dir>/visual-overview/manifest.json
    ```
 

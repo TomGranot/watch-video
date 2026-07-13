@@ -1,6 +1,6 @@
 # Third-party notices
 
-`watch-video` adapts the transcript-first, on-demand visual inspection approach from [`browser-use/video-use`](https://github.com/browser-use/video-use), pinned for provenance at commit `92c2b34e44c205cbc2acae7f6ca7c1c219d5dd66`.
+`watch-video` is an independently maintained, focused fork/derivative of [`browser-use/video-use`](https://github.com/browser-use/video-use), pinned for provenance at commit `92c2b34e44c205cbc2acae7f6ca7c1c219d5dd66`. This repository uses its own Git history and is not affiliated with or endorsed by Browser Use.
 
 The original project is licensed under the MIT License:
 
@@ -14,4 +14,4 @@ The original project is licensed under the MIT License:
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-This derivative removes editing, grading, rendering, animation, and subtitle-burning features. It adds platform-caption discovery, WebVTT/SRT/JSON3 normalization, whole-video visual indexing, dense temporal drill-down, and evidence validation.
+This derivative keeps the upstream project’s transcript-first, on-demand visual-inspection approach. It removes editing, grading, rendering, animation, subtitle burning, and paid transcription. It adds platform-caption discovery, VTT/SRT/JSON/JSON3 normalization, whole-video visual indexing, dense temporal drill-down, and evidence validation.
