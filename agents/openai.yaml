@@ -1,0 +1,4 @@
+interface:
+  display_name: "Watch Video"
+  short_description: "Analyze videos with transcripts and frame evidence"
+  default_prompt: "Use $watch-video to watch this video and explain what happens with timestamped evidence."
