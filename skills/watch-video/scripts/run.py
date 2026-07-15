@@ -3,10 +3,11 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 from pathlib import Path
+
+from process_env import child_environment
 
 
 COMMANDS = {
@@ -44,11 +45,9 @@ def main() -> None:
     scripts_dir = Path(__file__).resolve().parent
     skill_dir = scripts_dir.parent
     python = venv_python(skill_dir) or Path(sys.executable)
-    env = os.environ.copy()
-    env["PATH"] = os.pathsep.join((str(python.parent), env.get("PATH", "")))
     completed = subprocess.run(
         [str(python), str(scripts_dir / script_name), *sys.argv[2:]],
-        env=env,
+        env=child_environment(python),
         check=False,
     )
     raise SystemExit(completed.returncode)

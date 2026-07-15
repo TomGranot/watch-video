@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import math
 import re
@@ -14,11 +15,11 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-try:
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
-except ImportError:
+if importlib.util.find_spec("PIL") is None:
     requirements = Path(__file__).resolve().parent.parent / "requirements.txt"
     sys.exit(f"Pillow is required. Install it with: python3 -m pip install -r {requirements}")
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 SHOWINFO_TIME_RE = re.compile(r"pts_time:([0-9]+(?:\.[0-9]+)?)")
