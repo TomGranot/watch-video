@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
+import importlib
 import json
 import math
 import re
@@ -15,11 +15,26 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-if importlib.util.find_spec("PIL") is None:
-    requirements = Path(__file__).resolve().parent.parent / "requirements.txt"
-    sys.exit(f"Pillow is required. Install it with: python3 -m pip install -r {requirements}")
+Image: Any
+ImageDraw: Any
+ImageFont: Any
+ImageOps: Any
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+def load_pillow() -> None:
+    """Load Pillow and provide a recovery instruction for broken installs."""
+    global Image, ImageDraw, ImageFont, ImageOps
+    try:
+        Image = importlib.import_module("PIL.Image")
+        ImageDraw = importlib.import_module("PIL.ImageDraw")
+        ImageFont = importlib.import_module("PIL.ImageFont")
+        ImageOps = importlib.import_module("PIL.ImageOps")
+    except (ImportError, OSError) as error:
+        sys.exit(
+            "Pillow could not be imported. Rebuild the private runtime with: "
+            "python3 scripts/setup_runtime.py --recreate "
+            f"({error})"
+        )
 
 
 SHOWINFO_TIME_RE = re.compile(r"pts_time:([0-9]+(?:\.[0-9]+)?)")
@@ -310,6 +325,7 @@ def main() -> None:
     parser.add_argument("--rows", type=int, default=3)
     args = parser.parse_args()
 
+    load_pillow()
     require_tool("ffmpeg")
     require_tool("ffprobe")
     video = args.video.expanduser().resolve()
