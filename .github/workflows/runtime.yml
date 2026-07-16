@@ -1,0 +1,63 @@
+name: Runtime checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  python-310:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - run: python -m unittest discover -s skills/watch-video/tests -v
+      - working-directory: skills/watch-video
+        run: python scripts/setup_runtime.py --local-only && python scripts/setup_runtime.py --local-only --check && python scripts/run.py smoke-test
+  python-311:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - run: python -m unittest discover -s skills/watch-video/tests -v
+      - working-directory: skills/watch-video
+        run: python scripts/setup_runtime.py --local-only && python scripts/setup_runtime.py --local-only --check && python scripts/run.py smoke-test
+  python-312:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - run: python -m unittest discover -s skills/watch-video/tests -v
+      - working-directory: skills/watch-video
+        run: python scripts/setup_runtime.py --local-only && python scripts/setup_runtime.py --local-only --check && python scripts/run.py smoke-test
+  python-313:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - run: python -m unittest discover -s skills/watch-video/tests -v
+      - working-directory: skills/watch-video
+        run: python scripts/setup_runtime.py --local-only && python scripts/setup_runtime.py --local-only --check && python scripts/run.py smoke-test
+  python-314:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - run: python -m unittest discover -s skills/watch-video/tests -v
+      - working-directory: skills/watch-video
+        run: python scripts/setup_runtime.py --local-only && python scripts/setup_runtime.py --local-only --check && python scripts/run.py smoke-test

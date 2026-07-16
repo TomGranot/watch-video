@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import math
 import re
@@ -14,11 +15,25 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-try:
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
-except ImportError:
-    requirements = Path(__file__).resolve().parent.parent / "requirements.txt"
-    sys.exit(f"Pillow is required. Install it with: python3 -m pip install -r {requirements}")
+Image: Any
+ImageDraw: Any
+ImageFont: Any
+ImageOps: Any
+
+
+def load_pillow() -> None:
+    """Load Pillow and provide a recovery instruction for broken installs."""
+    global Image, ImageDraw, ImageFont, ImageOps
+    try:
+        Image = importlib.import_module("PIL.Image")
+        ImageDraw = importlib.import_module("PIL.ImageDraw")
+        ImageFont = importlib.import_module("PIL.ImageFont")
+        ImageOps = importlib.import_module("PIL.ImageOps")
+    except (ImportError, OSError):
+        sys.exit(
+            "Pillow could not be imported. From the watch-video skill directory, run: "
+            "python3 scripts/setup_runtime.py --recreate"
+        )
 
 
 SHOWINFO_TIME_RE = re.compile(r"pts_time:([0-9]+(?:\.[0-9]+)?)")
@@ -309,6 +324,7 @@ def main() -> None:
     parser.add_argument("--rows", type=int, default=3)
     args = parser.parse_args()
 
+    load_pillow()
     require_tool("ffmpeg")
     require_tool("ffprobe")
     video = args.video.expanduser().resolve()

@@ -18,6 +18,49 @@ COMMANDS = {
 }
 
 
+def child_environment(python: Path) -> dict[str, str]:
+    """Return only environment values required by skill subprocesses.
+
+    The URL workflow may require temporary-directory, proxy, and custom CA
+    settings in managed networks. Other credentials and unrelated values are
+    intentionally excluded.
+    """
+    allowed_names = (
+        "SYSTEMROOT",
+        "WINDIR",
+        "TEMP",
+        "TMP",
+        "TMPDIR",
+        "HOME",
+        "USERPROFILE",
+        "LANG",
+        "LC_ALL",
+        "PYTHONUTF8",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+        "no_proxy",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "REQUESTS_CA_BUNDLE",
+        "CURL_CA_BUNDLE",
+    )
+    env = {name: value for name in allowed_names if (value := os.getenv(name))}
+    parent_path = os.getenv("PATH", "")
+    path_entries = [str(python.parent)]
+    path_entries.extend(
+        entry
+        for entry in parent_path.split(os.pathsep)
+        if entry and Path(entry).is_absolute()
+    )
+    env["PATH"] = os.pathsep.join(path_entries)
+    return env
+
+
 def venv_python(skill_dir: Path) -> Path | None:
     candidates = (
         skill_dir / ".venv" / "bin" / "python",
@@ -44,11 +87,9 @@ def main() -> None:
     scripts_dir = Path(__file__).resolve().parent
     skill_dir = scripts_dir.parent
     python = venv_python(skill_dir) or Path(sys.executable)
-    env = os.environ.copy()
-    env["PATH"] = os.pathsep.join((str(python.parent), env.get("PATH", "")))
     completed = subprocess.run(
         [str(python), str(scripts_dir / script_name), *sys.argv[2:]],
-        env=env,
+        env=child_environment(python),
         check=False,
     )
     raise SystemExit(completed.returncode)
