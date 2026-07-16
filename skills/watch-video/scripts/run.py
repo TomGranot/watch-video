@@ -52,7 +52,11 @@ def child_environment(python: Path) -> dict[str, str]:
     env = {name: value for name in allowed_names if (value := os.getenv(name))}
     parent_path = os.getenv("PATH", "")
     path_entries = [str(python.parent)]
-    path_entries.extend(entry for entry in parent_path.split(os.pathsep) if entry)
+    path_entries.extend(
+        entry
+        for entry in parent_path.split(os.pathsep)
+        if entry and Path(entry).is_absolute()
+    )
     env["PATH"] = os.pathsep.join(path_entries)
     return env
 

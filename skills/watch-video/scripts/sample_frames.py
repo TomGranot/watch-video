@@ -29,11 +29,10 @@ def load_pillow() -> None:
         ImageDraw = importlib.import_module("PIL.ImageDraw")
         ImageFont = importlib.import_module("PIL.ImageFont")
         ImageOps = importlib.import_module("PIL.ImageOps")
-    except (ImportError, OSError) as error:
+    except (ImportError, OSError):
         sys.exit(
-            "Pillow could not be imported. Rebuild the private runtime with: "
-            "python3 scripts/setup_runtime.py --recreate "
-            f"({error})"
+            "Pillow could not be imported. From the watch-video skill directory, run: "
+            "python3 scripts/setup_runtime.py --recreate"
         )
 
 
